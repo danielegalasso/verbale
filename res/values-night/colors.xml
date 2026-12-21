@@ -1,0 +1,8 @@
+<resources>
+    <color name="bg">#101316</color>
+    <color name="surface">#1B1F24</color>
+    <color name="ink">#EEF1F3</color>
+    <color name="muted">#98A2AC</color>
+    <color name="line">#2C323A</color>
+    <color name="signal">#FF5A52</color>
+</resources>
