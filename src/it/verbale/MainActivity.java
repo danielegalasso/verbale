@@ -22,7 +22,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Due modalità, "Registra" e "Da file": elenco sopra, comandi in basso a portata di pollice. */
+/** Due modalità, "Registra" e "Carica MP3": elenco sopra, comandi in basso a portata di pollice. */
 public class MainActivity extends Activity {
     private static final String[] QUICK = {"it", "en", "auto"};
 
@@ -35,8 +35,8 @@ public class MainActivity extends Activity {
     private String shown;
     private final TextView[] tabs = new TextView[2];
     private final View[] marks = new View[2];
-    private TextView pick;
-    private boolean files;   // vero in modalità "Da file"
+    private TextView pick, upload;
+    private boolean files;   // vero in modalità "Carica MP3"
     private int ticks;
 
     private final Runnable tick = new Runnable() {
@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
             record.setRecording(recording);
             trace.setVisibility(recording && !files ? View.VISIBLE : View.GONE);
             timer.setVisibility(recording && !files ? View.VISIBLE : View.GONE);
+            upload.setVisibility(recording || files ? View.GONE : View.VISIBLE);
             if (recording) {
                 trace.push(RecordService.level());
                 timer.setText(DateUtils.formatElapsedTime(
@@ -77,7 +78,7 @@ public class MainActivity extends Activity {
 
         LinearLayout modes = Ui.row(this);
         modes.setPadding(Ui.dp(this, 6), 0, side, Ui.dp(this, 12));
-        String[] names = {"Registra", "Da file"};
+        String[] names = {"Registra", "Carica MP3"};
         for (int i = 0; i < 2; i++) {
             final boolean toFiles = i == 1;
             LinearLayout tab = Ui.column(this);
@@ -132,7 +133,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 84));
         size.topMargin = Ui.dp(this, 16);
         deck.addView(record, size);
-        pick = Ui.button(this, "Scegli un file audio", Ui.PRIMARY, new View.OnClickListener() {
+        pick = Ui.button(this, "Scegli gli MP3 dal telefono", Ui.PRIMARY, new View.OnClickListener() {
             @Override public void onClick(View v) { pickFiles(); }
         });
         pick.setMinHeight(Ui.dp(this, 56));
@@ -140,6 +141,11 @@ public class MainActivity extends Activity {
         hint = Ui.text(this, "", 13, R.color.muted);
         hint.setGravity(Gravity.CENTER);
         deck.addView(hint, Ui.wide(this, 8));
+        // scorciatoia dalla schermata iniziale: apre subito la scelta dei file
+        upload = Ui.button(this, "Trascrivi un MP3 dal telefono", Ui.SECONDARY, new View.OnClickListener() {
+            @Override public void onClick(View v) { showMode(true); pickFiles(); }
+        });
+        deck.addView(upload, Ui.wide(this, 12));
         screen.addView(deck);
         setContentView(screen);
         showMode(b != null && b.getBoolean("files"));
@@ -295,7 +301,7 @@ public class MainActivity extends Activity {
         boolean noKey = !cfg.p.contains("key." + cfg.keyId(cfg.transcriber()));
         hint.setText(RecordService.current != null ? (files ? "Registrazione in corso" : "Puoi spegnere lo schermo")
                 : noKey ? "Per trascrivere, aggiungi la chiave API in Impostazioni"
-                : files ? "MP3, M4A, WAV, OGG. Anche con Condividi da un'altra app." : "Tocca per registrare");
+                : files ? "Vanno bene anche M4A, WAV e OGG. Puoi usare anche Condividi da un'altra app." : "Tocca per registrare");
 
         File[] all = Store.list(this);
         StringBuilder state = new StringBuilder();
