@@ -25,30 +25,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Due modalità, registrazioni e file MP3. L'elenco occupa quasi tutto lo schermo; sotto, una sola riga:
- * lingua, azione principale e il tasto che passa da una modalità all'altra.
+ * Un solo elenco per registrazioni e file caricati. Sotto, una sola riga: lingua, registra, carica un MP3.
  */
 public class MainActivity extends Activity {
     private final Handler handler = new Handler();
     private RecordButton record;
     private Trace trace;
     private LinearLayout meter;
-    private TextView heading, timer, hint, language, change;
+    private TextView timer, hint, language, upload;
+    private ScrollView scroll;
     private LinearLayout list;
     private String shown;
-    private TextView pick;
-    private boolean files;   // vero in modalità "Carica MP3"
     private int ticks;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             boolean recording = RecordService.current != null;
-            // registrazione avviata dal widget: si torna dove c'è lo Stop
-            if (recording && files) { showMode(false); return; }
             record.setRecording(recording);
             meter.setVisibility(recording ? View.VISIBLE : View.GONE);
-            // mentre si registra resta solo lo Stop: niente cambio di modalità per sbaglio
-            change.setVisibility(recording ? View.INVISIBLE : View.VISIBLE);
+            // mentre si registra resta solo lo Stop: niente tocchi per sbaglio
+            upload.setVisibility(recording ? View.INVISIBLE : View.VISIBLE);
             if (recording) {
                 trace.push(RecordService.level());
                 timer.setText(DateUtils.formatElapsedTime(
@@ -69,7 +65,7 @@ public class MainActivity extends Activity {
 
         LinearLayout top = Ui.row(this);
         top.setPadding(side, Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 4));
-        heading = Ui.text(this, "", 24, R.color.ink);
+        TextView heading = Ui.text(this, "Trascrizioni", 24, R.color.ink);
         Ui.medium(heading);
         heading.setSingleLine(true);
         heading.setEllipsize(TextUtils.TruncateAt.END);
@@ -81,7 +77,7 @@ public class MainActivity extends Activity {
         }));
         screen.addView(top);
 
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         list = Ui.column(this);
         list.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), Ui.dp(this, 12));
         scroll.addView(list);
@@ -118,35 +114,23 @@ public class MainActivity extends Activity {
         bar.addView(language, new LinearLayout.LayoutParams(0, -2, 1));
 
         LinearLayout center = Ui.row(this);
-        center.setMinimumHeight(Ui.dp(this, 68));   // uguale nelle due modalità: la barra non salta
         center.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
         record = new RecordButton(this);
         record.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { toggle(); }
         });
         center.addView(record, new LinearLayout.LayoutParams(Ui.dp(this, 68), Ui.dp(this, 68)));
-        pick = Ui.button(this, "Scegli MP3", Ui.PRIMARY, new View.OnClickListener() {
-            @Override public void onClick(View v) { pickFiles(); }
-        });
-        pick.setMinHeight(Ui.dp(this, 52));
-        pick.setSingleLine(true);
-        center.addView(pick);
         bar.addView(center, new LinearLayout.LayoutParams(-2, -2));
 
-        change = Ui.iconButton(this, new View.OnClickListener() {
-            @Override public void onClick(View v) { showMode(!files); }
+        upload = Ui.iconButton(this, new View.OnClickListener() {
+            @Override public void onClick(View v) { pickFiles(); }
         });
-        bar.addView(change, new LinearLayout.LayoutParams(0, -2, 1));
+        Ui.icon(this, upload, R.drawable.ic_file, "Carica MP3");
+        bar.addView(upload, new LinearLayout.LayoutParams(0, -2, 1));
         deck.addView(bar);
         screen.addView(deck);
         setContentView(screen);
-        showMode(b != null && b.getBoolean("files"));
         if (b == null) receive(getIntent());
-    }
-
-    @Override protected void onSaveInstanceState(Bundle b) {
-        super.onSaveInstanceState(b);
-        b.putBoolean("files", files);
     }
 
     @Override protected void onNewIntent(Intent i) {
@@ -157,19 +141,6 @@ public class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         Updater.checkQuietly(this);
-    }
-
-    private void showMode(boolean toFiles) {
-        files = toFiles;
-        heading.setText(files ? "File MP3" : "Registrazioni");
-        // il tasto dice dove porta, non dove si è
-        Ui.icon(this, change, files ? R.drawable.ic_mic : R.drawable.ic_file, files ? "Registra" : "Carica MP3");
-        record.setVisibility(files ? View.GONE : View.VISIBLE);
-        pick.setVisibility(files ? View.VISIBLE : View.GONE);
-        shown = null;
-        ticks = 0;
-        handler.removeCallbacks(tick);
-        handler.post(tick);
     }
 
     private void pickFiles() {
@@ -224,10 +195,8 @@ public class MainActivity extends Activity {
             }
         }
         if (refused > 0) Toast.makeText(this, "Alcuni file non si possono leggere", Toast.LENGTH_LONG).show();
-        if (RecordService.current != null) {
-            Toast.makeText(this, "Trascrivo il file: lo troverai in Carica MP3", Toast.LENGTH_LONG).show();
-        }
-        showMode(true);
+        scroll.scrollTo(0, 0);   // i file nuovi compaiono in cima
+        refresh();
     }
 
     @Override protected void onResume() {
@@ -296,7 +265,6 @@ public class MainActivity extends Activity {
         File[] all = Store.list(this);
         StringBuilder state = new StringBuilder();
         for (File d : all) {
-            if (Store.imported(d) != files) continue;
             state.append(Store.title(d)).append(Store.duration(d)).append(d.getName()).append(Store.status(d))
                  .append(new File(d, "transcript.txt").lastModified()).append(d.equals(RecordService.current));
         }
@@ -304,11 +272,10 @@ public class MainActivity extends Activity {
         shown = state.toString();
         list.removeAllViews();
         for (File d : all) {
-            if (Store.imported(d) == files && !d.equals(RecordService.current)) list.addView(item(d), Ui.wide(this, 8));
+            if (!d.equals(RecordService.current)) list.addView(item(d), Ui.wide(this, 8));
         }
         if (list.getChildCount() == 0) {
-            TextView empty = Ui.text(this, files ? "Gli MP3 che trascrivi compariranno qui."
-                    : "Le registrazioni compariranno qui.", 16, R.color.muted);
+            TextView empty = Ui.text(this, "Registra o carica un MP3: lo troverai qui.", 16, R.color.muted);
             empty.setPadding(Ui.dp(this, 8), Ui.dp(this, 24), 0, 0);
             list.addView(empty);
         }

@@ -54,7 +54,7 @@ public class DetailActivity extends Activity {
         LinearLayout head = Ui.column(this);
         head.setPadding(side, Ui.dp(this, 8), side, Ui.dp(this, 12));
 
-        TextView back = Ui.button(this, "‹  Registrazioni", Ui.QUIET, new View.OnClickListener() {
+        TextView back = Ui.button(this, "‹  Trascrizioni", Ui.QUIET, new View.OnClickListener() {
             @Override public void onClick(View v) { finish(); }
         });
         back.setPadding(0, 0, Ui.dp(this, 12), 0);
