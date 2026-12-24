@@ -67,6 +67,22 @@ final class Ui {
         return b;
     }
 
+    /** Tasto con l'icona sopra e la scritta sotto. Il contenuto si imposta con icon(). */
+    static TextView iconButton(Activity a, View.OnClickListener l) {
+        TextView b = button(a, "", QUIET, l);
+        b.setTextSize(13);
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        b.setPadding(dp(a, 4), dp(a, 6), dp(a, 4), dp(a, 6));
+        b.setCompoundDrawablePadding(dp(a, 4));
+        return b;
+    }
+
+    static void icon(Activity a, TextView b, int drawable, String label) {
+        b.setText(label);
+        b.setCompoundDrawablesWithIntrinsicBounds(0, drawable, 0, 0);
+    }
+
     static LinearLayout.LayoutParams wide(Activity a, int top) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(a, top);

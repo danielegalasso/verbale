@@ -10,7 +10,7 @@ Registra a schermo spento o prende un file audio, trascrive, fa riascoltare l'au
 4. Fai una prova di 15 minuti a schermo spento.
 
 ## File audio
-Tocca "Trascrivi un MP3 dal telefono" oppure la scheda "Carica MP3", poi scegli uno o più file (MP3, M4A, WAV, OGG…): vengono copiati nell'app e trascritti nella
+Tocca "Carica MP3" in basso a destra, poi "Scegli MP3" e seleziona uno o più file (MP3, M4A, WAV, OGG…): vengono copiati nell'app e trascritti nella
 lingua selezionata. Da WhatsApp, File e altre app puoi anche usare Condividi, "Trascrivi con Verbale".
 Oltre 20 MB, i servizi diversi da Deepgram accettano solo MP3 e M4A.
 
